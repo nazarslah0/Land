@@ -1,0 +1,15 @@
+{
+  "name": "land-map",
+  "version": "2.0.0",
+  "description": "مخطط الأراضي",
+  "main": "main.js",
+  "author": "Land Map",
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "com.landmap.app",
+    "productName": "LandMap",
+    "files": ["main.js", "assets/**/*"],
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
