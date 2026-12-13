@@ -1,0 +1,26 @@
+name: Windows EXE
+on:
+  push: { branches: [main, master], tags: ['v*'] }
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Copy editor into desktop shell
+        run: Copy-Item -Recurse assets desktop/assets
+        shell: pwsh
+      - name: Build installer + portable exe
+        working-directory: desktop
+        run: |
+          npm install
+          npx electron-builder --win nsis portable --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: land-map-windows, path: 'desktop/dist/*.exe' }
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with: { files: 'desktop/dist/*.exe' }
