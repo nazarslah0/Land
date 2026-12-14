@@ -85,3 +85,14 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--ac)}
 table.hl{border-collapse:collapse;width:100%;font-size:12px}table.hl td{padding:3px 6px;border-bottom:1px solid var(--bd)}table.hl td:first-child{font-family:var(--mono);color:var(--ac);direction:ltr;text-align:left;white-space:nowrap}
 
 @media (max-width:560px){#info{display:none}#xy{min-width:100px}}
+
+#selbar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:1px;max-width:96%;overflow-x:auto;scrollbar-width:none;background:var(--c1);border:1px solid var(--bd);border-radius:4px;box-shadow:0 2px 10px #0006;z-index:3;padding:3px}
+#selbar button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:50px;padding:4px 6px;border-radius:3px;font-size:10px;white-space:nowrap}
+#selbar button:hover{background:var(--c2)}#selbar svg{width:20px;height:20px}
+#selbar .cnt{align-self:center;min-width:22px;text-align:center;font:600 12px var(--mono);color:#1a1200;background:#f59e0b;border-radius:3px;padding:2px 4px;margin:0 3px}
+
+#sv{font-size:10.5px;color:var(--fg2);white-space:nowrap;flex:none;padding:0 6px}
+#sv.ok{color:#2f9e63}#sv.fail{color:#c2413b;font-weight:600}
+.bd.adv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bd.adv .btn{display:flex;align-items:center;gap:8px;justify-content:flex-start}
+.bd.adv svg{width:18px;height:18px;flex:none}
