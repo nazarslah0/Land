@@ -102,7 +102,7 @@ async function expPdf() {
   if (cells.length > 40) return toast('عدد الأوراق ' + cells.length + ' كبير، كبّر مقياس الرسم');
   busy('جارٍ إنشاء PDF...'); await new Promise(r => setTimeout(r, 30));
   try {
-    const [pw, ph, wm, hm] = pgm(), ox = PG.ox || 0, oy = PG.oy || 0, s = wm / pw, pdf = new PDFW(), th = TH.print;
+    const [pw, ph, wm, hm] = pgm(), ox = PG.ox || 0, oy = PG.oy || 0, s = wm / pw, pdf = new PDFW(), th = ST.printBW ? TH.bw : TH.print;
     cells.forEach(([i, j]) => {
       const pg = pdf.newPage(wm, hm), x0 = ox + i * pw, y0 = oy + j * ph, c = new PC(pdf, pg, s, x0, y0);
       scene(c, s, { th, sel: null, lw: mm => mm * PG.sc / 1000, dsc: PG.sc / 1000 });
@@ -117,7 +117,7 @@ async function expPdf() {
 async function expPng() {
   const b = content(); if (!b) return toast('لا يوجد رسم'); busy('جارٍ إنشاء الصورة...'); await new Promise(r => setTimeout(r, 30));
   const pad = Math.max(b.x1 - b.x0, b.y1 - b.y0) * .03 + 2, x0 = b.x0 - pad, y0 = b.y0 - pad, bw = b.x1 - b.x0 + 2 * pad, bh = b.y1 - b.y0 + 2 * pad, k = Math.min(4096 / bw, 4096 / bh, 60);
-  const c = document.createElement('canvas'); c.width = Math.ceil(bw * k); c.height = Math.ceil(bh * k); const g = c.getContext('2d'), th = TH.print;
+  const c = document.createElement('canvas'); c.width = Math.ceil(bw * k); c.height = Math.ceil(bh * k); const g = c.getContext('2d'), th = ST.printBW ? TH.bw : TH.print;
   g.fillStyle = th.bg; g.fillRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
   scene(g, k, { th, sel: null, lw: mm => Math.max(1.2, mm * 5) / k, dsc: 3.8 / k });
   const blob = await new Promise(r => c.toBlob(r, 'image/png')); await out(safeName(MT.name) + '.png', await blob.arrayBuffer(), 'image/png'); busy(false);
@@ -225,7 +225,7 @@ function expCsv() {
 }
 
 /* ================= ملف المشروع ================= */
-function saveProject() { out(safeName(MT.name) + '.lmap', dump(), 'application/json'); toast('تم حفظ نسخة المشروع'); }
+function saveProject() { out(safeName(MT.name) + '.lmap', dump(true), 'application/json'); toast('تم حفظ نسخة المشروع'); }
 function openProjectText(name, text) {
   try {
     if (/^\s*0\s*\r?\n\s*SECTION/i.test(text) || /\.dxf$/i.test(name)) { importDXF(text); return; }

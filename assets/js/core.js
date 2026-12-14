@@ -11,7 +11,7 @@ const LTN = { cont: 'متصل', dash: 'متقطع', center: 'محوري', dot: '
 const LWS = [.13, .18, .25, .35, .5, .7, 1, 1.4];
 
 /* إعدادات الرسم (تُحفظ مع المشروع) */
-const ST = { theme: 'dark', grid: true, gridStep: 10, snapStep: .5, snap: true, osnap: true, ortho: false, polar: false, sheets: true, cur: '0', prec: 2, dimH: 2.5, tol: 14 };
+const ST = { theme: 'light', grid: true, gridStep: 10, snapStep: .5, snap: true, osnap: true, ortho: false, polar: false, sheets: true, cur: '0', prec: 2, dimH: 2.5, tol: 14 };
 let OBJ = [], BLK = [], LAY = [], PG = { s: 'A3', o: 'l', sc: 1000, ox: 0, oy: 0 }, MT = {}, SEL = new Set(), nid = 0, UNDO = [], REDO = [];
 
 const L0 = () => [
@@ -23,8 +23,10 @@ const L0 = () => [
   { n: 'DIMS', ar: 'الأبعاد', c: '#2bb0c9', v: 1, l: 0 },
   { n: 'TEXT', ar: 'النصوص', c: 'auto', v: 1, l: 0 },
   { n: 'TABLE', ar: 'الجداول', c: 'auto', v: 1, l: 0 },
-  { n: 'AUX', ar: 'مساعدة', c: '#b565e0', v: 1, l: 0 }];
-const MT0 = () => ({ name: 'مخطط تقسيم أراضي', owner: '', loc: '', no: '', by: '', date: new Date().toISOString().slice(0, 10), frame: true, north: true, bar: true });
+  { n: 'AUX', ar: 'مساعدة', c: '#b565e0', v: 1, l: 0 },
+  { n: 'REF', ar: 'صورة مرجعية', c: '#8a929e', v: 1, l: 0 }];
+const IMGS = {};
+const MT0 = () => ({ name: 'مخطط تقسيم أراضي', owner: '', loc: '', no: '', by: '', date: new Date().toISOString().slice(0, 10), frame: true, tb: false, north: false, bar: false });
 LAY = L0(); MT = MT0();
 const LY = n => LAY.find(l => l.n === n) || LAY[0];
 
@@ -135,6 +137,7 @@ function vertsOf(o) {
     case 'circle': return [o.c];
     case 'dim': return [o.a, o.b];
     case 'text': return [[o.x, o.y]];
+    case 'img': return imgCorners(o);
   } return [];
 }
 function segsOf(o) {
@@ -144,6 +147,7 @@ function segsOf(o) {
     case 'road': return mk(o.pts, false);
     case 'pl': return mk(o.pts, o.closed);
     case 'dim': return [[o.a, o.b]];
+    case 'img': return mk(imgCorners(o), true);
   } return [];
 }
 function bboxOf(o) {
@@ -155,8 +159,9 @@ function bboxOf(o) {
   const xs = t.map(a => a[0]), ys = t.map(a => a[1]);
   return { x0: Math.min(...xs) - e, y0: Math.min(...ys) - e, x1: Math.max(...xs) + e, y1: Math.max(...ys) + e };
 }
-const live = o => { const l = LY(o.ly); return l.v; };
-const free = o => { const l = LY(o.ly); return l.v && !l.l; };
+const live = o => { const l = LY(o.ly); return l.v && !o.hid; };
+const free = o => { const l = LY(o.ly); return l.v && !l.l && !o.lk && !o.hid; };
+function imgCorners(o) { return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const [r, q] = rot(a * o.w / 2, b * o.h / 2, o.rot || 0); return [o.x + r, o.y + q]; }); }
 function hitObj(o, m, tol) {
   switch (o.k) {
     case 'text': { const [w, h] = tsz(o), [a, b] = rot(m[0] - o.x, m[1] - o.y, -o.rot); return Math.abs(a) <= w / 2 + tol && Math.abs(b) <= h / 2 + tol; }
@@ -165,9 +170,10 @@ function hitObj(o, m, tol) {
     case 'pl': return segsOf(o).some(s => nearSeg(m, s[0], s[1]).d <= tol);
     case 'plot': { const c = corners(o); return pip(m, c) || segsOf(o).some(s => nearSeg(m, s[0], s[1]).d <= tol); }
     case 'road': return segsOf(o).some(s => nearSeg(m, s[0], s[1]).d <= Math.max(o.w / 2, tol));
+    case 'img': return pip(m, imgCorners(o));
   } return false;
 }
-const HIT_ORDER = ['text', 'dim', 'circle', 'pl', 'plot', 'road'];
+const HIT_ORDER = ['text', 'dim', 'circle', 'pl', 'plot', 'road', 'img'];
 function hitAt(m, tol) {
   tol = tol || ST.tol / V.k;
   for (const k of HIT_ORDER) { for (let i = OBJ.length - 1; i >= 0; i--) { const o = OBJ[i]; if (o.k === k && free(o) && hitObj(o, m, tol)) return o; } }
@@ -192,6 +198,7 @@ function xf(o, T) {
     case 'pl': o.pts = o.pts.map(F).map(p => [rd(p[0]), rd(p[1])]); break;
     case 'circle': o.c = F(o.c).map(rd); o.r = rd(o.r * s); break;
     case 'dim': o.a = F(o.a).map(rd); o.b = F(o.b).map(rd); o.off = rd((o.off || 0) * s * (T.mir ? -1 : 1)); if (o.h) o.h = rd(o.h * s); break;
+    case 'img': { const c = F([o.x, o.y]); o.w = rd(o.w * s); o.h = rd(o.h * s); o.x = rd(c[0]); o.y = rd(c[1]); if (T.mir) { o.rot = mod360(2 * T.axis - (o.rot || 0)); o.fl = !o.fl; } else o.rot = mod360((o.rot || 0) + ang); break; }
     case 'text': { const p = F([o.x, o.y]); o.x = rd(p[0]); o.y = rd(p[1]); o.rot = mod360(o.rot + ang); o.fs = rd(o.fs * s); break; }
   }
 }
@@ -202,12 +209,6 @@ function Tmirror(a, b) {
   const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1;
   return { f: p => { const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2, q = [a[0] + t * dx, a[1] + t * dy]; return [2 * q[0] - p[0], 2 * q[1] - p[1]]; }, mir: true, axis: Math.atan2(dy, dx) * R2D };
 }
-function freeze(p) {
-  p.s = p.s || {}; const s = p.s; if (s.a === undefined) s.a = fmt(plotArea(p)) + 'm²';
-  if (!p.q) { if (s.w === undefined) s.w = fmt(p.w) + 'm'; if (s.h === undefined) s.h = fmt(p.h) + 'm'; }
-  else { const cs = corners(p); cs.forEach((a, i) => { const b = cs[(i + 1) % cs.length], k = 'e' + i; if (s[k] === undefined) s[k] = fmt(dist(a, b)) + 'm'; }); }
-}
-
 /* ---------- الإنشاء ---------- */
 function addObj(o) { o.id = ++nid; o.ly = o.ly || ST.cur; OBJ.push(o); return o; }
 const mkPl = (pts, closed, ex) => addObj(Object.assign({ k: 'pl', pts: pts.map(p => [rd(p[0]), rd(p[1])]), closed: !!closed }, ex || {}));
@@ -221,7 +222,7 @@ function cloneObj(o, keepNo) {
 }
 
 /* ---------- الحفظ والتراجع ---------- */
-const dump = () => { const s = Object.assign({}, ST); delete s.theme; return JSON.stringify({ v: 2, O: OBJ, B: BLK, L: LAY, PG, M: MT, S: s, n: nid }); };
+const dump = full => { const s = Object.assign({}, ST); delete s.theme; const o = { v: 2, O: OBJ, B: BLK, L: LAY, PG, M: MT, S: s, n: nid }; if (full) { o.I = {}; OBJ.forEach(m => { if (m.k === 'img' && IMGS[m.ref]) o.I[m.ref] = IMGS[m.ref]; }); } return JSON.stringify(o); };
 function migrate(j) {
   OBJ = []; BLK = []; nid = 0; const map = new Map();
   (j.R || []).forEach(r => { const o = Object.assign({}, r, { k: 'road', ly: 'ROADS', id: ++nid }); o.c = o.c || '#4a4a4a'; OBJ.push(o); });
@@ -235,9 +236,12 @@ function load(s) {
   if (j.v === 2) {
     OBJ = j.O || []; BLK = j.B || []; LAY = j.L && j.L.length ? j.L : L0(); nid = Math.max(j.n || 0, ...OBJ.map(o => o.id), ...BLK.map(b => b.id), 0);
     if (j.S) Object.assign(ST, j.S);
+    if (j.I) Object.assign(IMGS, j.I);
   } else migrate(j);
   if (j.PG) PG = Object.assign({ ox: 0, oy: 0 }, j.PG);
+  OBJ.forEach(o => { if (o.k === 'plot' && o.s) { ['a', 'w', 'h'].forEach(k => delete o.s[k]); Object.keys(o.s).forEach(k => /^e\d+$/.test(k) && delete o.s[k]); } });
   MT = Object.assign(MT0(), j.M || {});
+  if (!LAY.find(l => l.n === 'REF')) LAY.push({ n: 'REF', ar: 'صورة مرجعية', c: '#8a929e', v: 1, l: 0 });
   if (!LAY.find(l => l.n === ST.cur)) ST.cur = '0';
   SEL = new Set();
 }
@@ -245,9 +249,13 @@ function snapU() { UNDO.push(dump()); if (UNDO.length > 80) UNDO.shift(); REDO.l
 function undo() { if (!UNDO.length) return; REDO.push(dump()); load(UNDO.pop()); chg(); }
 function redo() { if (!REDO.length) return; UNDO.push(dump()); load(REDO.pop()); chg(); }
 let svT;
+function svState(st) {
+  const e = typeof document !== 'undefined' && document.getElementById('sv'); if (!e) return;
+  e.className = st; e.textContent = st === 'ok' ? '✓ تم الحفظ ' + new Date().toTimeString().slice(0, 5) : st === 'wait' ? '… جارٍ الحفظ' : '⚠ تعذر الحفظ — احفظ نسخة (.lmap)';
+}
 function save() {
-  clearTimeout(svT);
-  svT = setTimeout(() => { const d = dump(); if (window.FlutterStore) FlutterStore.postMessage(d); try { localStorage.setItem('lm_proj', d); } catch (e) { } }, 150);
+  clearTimeout(svT); svState('wait');
+  svT = setTimeout(() => { const d = dump(true); let okk = true; if (window.FlutterStore) FlutterStore.postMessage(d); try { localStorage.setItem('lm_proj', d); } catch (e) { okk = !!window.FlutterStore; } svState(okk ? 'ok' : 'fail'); }, 150);
 }
 function chg() { save(); draw(); ui(); }
 

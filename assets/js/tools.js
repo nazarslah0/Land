@@ -248,7 +248,7 @@ T_.pline = () => chain('متعدد خطوط', 2, (p, c) => { snapU(); mkPl(p, c)
 T_.plotpoly = () => chain('قطعة بنقاط', 3, p => { snapU(); const o = mkPlot(0, 0, 0, 0, nextNo()); setW(o, p); chg(); });
 T_.area = () => chain('قياس مساحة', 3, p => { const a = polyArea(p), pr = perim(p, true), c = centroid(p); MEAS.push({ t: 'area', pts: p, p: c, s: fmt(a) + ' م²' }); showRes(`<b>المساحة</b><div class="mono">${AREA_U(a)}</div><div>المحيط: <span class="mono">${fmt(pr)} م</span></div>`); setTool(T_.area()); }, { area: 1 });
 T_.road = () => chain('شارع', 2, p => {
-  ask('خصائص الشارع', [['w', 'العرض (م)', '12', 'number'], ['n', 'الاسم', 'طريق عام 12 متر'], ['c', 'لون الشارع', '#4a4a4a', 'color'], ['d', 'نقاط وسط الشارع', true, 'check']], o => { snapU(); addObj({ k: 'road', ly: 'ROADS', pts: p.map(q => [rd(q[0]), rd(q[1])]), w: num(o.w, 12), name: o.n, c: o.c, d: o.d }); chg(); });
+  ask('خصائص الشارع', [['w', 'العرض (م)', '12', 'number'], ['n', 'الاسم', 'طريق عام 12 متر'], ['c', 'لون الشارع', PAL0.stF, 'color'], ['d', 'نقاط وسط الشارع', true, 'check']], o => { snapU(); addObj({ k: 'road', ly: 'ROADS', pts: p.map(q => [rd(q[0]), rd(q[1])]), w: num(o.w, 12), name: o.n, c: o.c.toLowerCase() === PAL0.stF.toLowerCase() ? '' : o.c, d: o.d, sn: true }); chg(); });
 });
 T_.line = () => {
   let a = null, first = null;
@@ -345,12 +345,14 @@ T_.scale = () => {
   return {
     name: 'تكبير/تصغير', get base() { return b; }, prompt: () => b ? 'حدد معامل التكبير' : 'حدد نقطة الثبات', enter() { endTool(); },
     click(p) {
-      if (!b) { b = p; ask('معامل التكبير / التصغير', [['f', 'المعامل (0.5 = نصف، 2 = ضعف)', '0.9', 'number'], ['d', 'تغيير أبعاد القطع والشوارع أيضاً', true, 'check'], ['k', 'تثبيت أرقام الأبعاد والمساحة', true, 'check']], v => {
-        const f = num(v.f, 1); if (f <= 0 || f == 1) { endTool(); return; } snapU(); const L = selO().filter(free);
-        if (v.k) L.forEach(o => o.k === 'plot' && freeze(o));
-        L.forEach(o => { if (v.d) xf(o, Tscale(b, f)); else { const c = vertsOf(o); const T = Tscale(b, f); T.s = 1; xf(o, T); } });
-        if (v.d) BLK.forEach(bl => { if (bl.ids.every(i => SEL.has(i))) bl.w = rd(bl.w * f); }); chg(); endTool();
-      }); }
+      if (!b) { b = p; const L0s = selO().filter(free), A0 = L0s.reduce((t, o) => t + (o.k === 'plot' ? plotArea(o) : 0), 0);
+        ask('تحجيم الرسم (تغيير هندسي فعلي — ليس تقريب العرض)' + (A0 ? ' — المساحة الحالية ' + fmt(A0) + ' م²' : ''), [['f', 'المعامل (0.5 = نصف الأبعاد، 2 = ضعف الأبعاد)', '0.9', 'number'], ['d', 'تحجيم أبعاد القطع والشوارع أيضاً', true, 'check']], v => {
+          const f = num(v.f, 1); if (!(f > 0) || f == 1) { endTool(); return; } snapU(); const L = selO().filter(free);
+          L.forEach(o => { if (v.d) xf(o, Tscale(b, f)); else { const T = Tscale(b, f); T.s = 1; xf(o, T); } });
+          if (v.d) BLK.forEach(bl => { if (bl.ids.every(i => SEL.has(i))) bl.w = rd(bl.w * f); });
+          const A1 = L.reduce((t, o) => t + (o.k === 'plot' ? plotArea(o) : 0), 0); chg(); endTool();
+          toast(A0 ? 'المساحة: ' + fmt(A0) + ' ← ' + fmt(A1) + ' م² (المعامل ×' + fmt(f) + ')' : 'تم التحجيم ×' + fmt(f));
+        }); }
     },
     draw(c, k, th, p) { if (b) { c.fillStyle = th.acc; c.beginPath(); c.arc(b[0], b[1], 4 / k, 0, 7); c.fill(); } }
   };
@@ -464,7 +466,7 @@ function renumber() {
 }
 function sidewalk() {
   const ids = selO().filter(o => o.k === 'plot' && !o.e).map(o => o.id); if (!ids.length) return toast('حدد قطع البلوك أولاً');
-  ask('رصيف حول البلوك', [['w', 'عرض الرصيف (م)', '3', 'number'], ['c', 'لون الرصيف', '#e8873a', 'color']], o => { snapU(); BLK = BLK.filter(b => !b.ids.some(i => ids.includes(i))); BLK.push({ id: ++nid, ids, w: num(o.w, 3), color: o.c }); chg(); });
+  ask('رصيف حول البلوك', [['w', 'عرض الرصيف (م)', '3', 'number'], ['c', 'لون الرصيف', PAL0.swF, 'color']], o => { snapU(); BLK = BLK.filter(b => !b.ids.some(i => ids.includes(i))); BLK.push({ id: ++nid, ids, w: num(o.w, 3), color: o.c.toLowerCase() === PAL0.swF.toLowerCase() ? '' : o.c }); chg(); });
 }
 function unwalk() { snapU(); BLK = BLK.filter(b => !b.ids.some(i => SEL.has(i))); chg(); }
 function repeat() {
@@ -510,6 +512,8 @@ const CMD = {
   select: () => endTool(), line: () => setTool(T_.line()), pline: () => setTool(T_.pline()), rect: () => setTool(T_.rect()), circle: () => setTool(T_.circle()),
   text: () => setTool(T_.text()), dim: () => setTool(T_.dim()), dist: () => { MEAS = []; setTool(T_.dist()); }, area: () => { MEAS = []; setTool(T_.area()); }, angle: () => { MEAS = []; setTool(T_.angle()); }, clearmeas: clearMeas,
   move: () => withSel('نقل', () => setTool(T_.move(false))), copy: () => withSel('نسخ', () => setTool(T_.move(true))),
+  rot90: () => withSel('تدوير', () => { const L = selO().filter(free); if (!L.length) return; let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; L.forEach(o => { const b = bboxOf(o); x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1); }); snapU(); const c = [(x0 + x1) / 2, (y0 + y1) / 2]; L.forEach(o => xf(o, Trot(c, -90))); chg(); }),
+  paper: () => { snapU(); MT.frame = MT.frame === false; chg(); toast(MT.frame === false ? 'تم إخفاء حد الورقة' : 'تم إظهار حد الورقة'); },
   rotate: () => withSel('تدوير', () => setTool(T_.rotate())), scale: () => withSel('تكبير/تصغير', () => setTool(T_.scale())),
   mirror: () => withSel('مرآة', () => setTool(T_.mirror())), offset: () => { setTool(null); const t = T_.offset(); },
   explode, join, del, array: () => withSel('مصفوفة', repeat),
@@ -527,7 +531,7 @@ const CMD = {
 const ALIAS = {
   l: 'line', line: 'line', 'خط': 'line', pl: 'pline', pline: 'pline', 'متعدد': 'pline', rec: 'rect', rect: 'rect', 'مستطيل': 'rect', c: 'circle', circle: 'circle', 'دائرة': 'circle',
   t: 'text', text: 'text', 'نص': 'text', dim: 'dim', dli: 'dim', 'بعد': 'dim', di: 'dist', dist: 'dist', 'مسافة': 'dist', aa: 'area', area: 'area', 'مساحة': 'area', ang: 'angle', 'زاوية': 'angle',
-  m: 'move', move: 'move', 'نقل': 'move', co: 'copy', cp: 'copy', copy: 'copy', 'نسخ': 'copy', ro: 'rotate', rotate: 'rotate', 'تدوير': 'rotate', sc: 'scale', scale: 'scale', 'تكبير': 'scale',
+  m: 'move', move: 'move', 'نقل': 'move', co: 'copy', cp: 'copy', copy: 'copy', 'نسخ': 'copy', ro: 'rot90', r90: 'rot90', rr: 'rotate', rotate: 'rotate', 'تدوير': 'rot90', 'تدوير_حر': 'rotate', sc: 'scale', scale: 'scale', 'تحجيم': 'scale', 'تكبير': 'zin', 'تصغير': 'zout',
   mi: 'mirror', mirror: 'mirror', 'مرآة': 'mirror', o: 'offset', offset: 'offset', 'ازاحة': 'offset', 'إزاحة': 'offset', x: 'explode', explode: 'explode', j: 'join', join: 'join', 'دمج': 'join',
   e: 'del', del: 'del', erase: 'del', 'حذف': 'del', ar: 'array', array: 'array', 'مصفوفة': 'array', u: 'undo', undo: 'undo', 'تراجع': 'undo', redo: 'redo', 'اعادة': 'redo',
   plot: 'plot', 'قطعة': 'plot', pp: 'plotpoly', road: 'road', 'شارع': 'road', div: 'divide', divide: 'divide', 'تقسيم': 'divide', side: 'sidewalk', 'رصيف': 'sidewalk', num: 'renumber', 'ترقيم': 'renumber',
