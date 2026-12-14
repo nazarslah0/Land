@@ -59,7 +59,7 @@ class _MapPageState extends State<MapPage> {
     final ctl = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(_bg)
-      // ccحفظ الملفات (PDF / DXF /b PNG / CSV / مشروع) ومشاركتها
+      // حفظ الملفات (PDF / DXF / PNG / CSV / مشروع) ومشاركتها
       ..addJavaScriptChannel('FlutterSave', onMessageReceived: (m) async {
         try {
           final j = jsonDecode(m.message);
@@ -83,6 +83,20 @@ class _MapPageState extends State<MapPage> {
           await c?.runJavaScript('window.openFile(${jsonEncode(pf.name)}, ${jsonEncode(text)})');
         } catch (e) {
           _msg('تعذر فتح الملف: $e');
+        }
+      })
+      // اختيار صورة مرجعية من المعرض
+      ..addJavaScriptChannel('FlutterImage', onMessageReceived: (m) async {
+        try {
+          final r = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+          if (r == null || r.files.isEmpty) return;
+          final pf = r.files.single;
+          final bytes = pf.bytes ?? await File(pf.path!).readAsBytes();
+          final ext = (pf.extension ?? 'jpeg').toLowerCase();
+          final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
+          await c?.runJavaScript('window.openImage(${jsonEncode(pf.name)}, ${jsonEncode('data:$mime;base64,${base64Encode(bytes)}')})');
+        } catch (e) {
+          _msg('تعذر فتح الصورة: $e');
         }
       })
       // حفظ المخطط تلقائياً على الجهاز
