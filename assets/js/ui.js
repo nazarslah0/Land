@@ -79,7 +79,7 @@ function buildStatus() {
 function toggleMenu() {
   const m = $('#menu'); if (!m.hidden) { m.hidden = true; return; }
   const it = (l, f) => `<button data-f="${f}">${l}</button>`;
-  m.innerHTML = `<div class="lb">ملف</div>${it('مشروع جديد', 'newProject')}${it('فتح مشروع / DXF', 'openDialog')}${it('حفظ نسخة (.lmap)', 'saveProject')}<hr><div class="lb">تصدير</div>${it('PDF — أوراق الطباعة', 'expPdf')}${it('DXF — لـ AutoCAD', 'expDxf')}${it('صورة PNG', 'expPng')}${it('جدول القطع CSV', 'expCsv')}${it('جدول الإحداثيات (إدراج)', 'coordTbl')}<hr><div class="lb">المشروع</div>${it('بيانات المشروع ولوحة العنوان', 'infoDlg')}${it('إعداد الورقة والمقياس', 'pageSet')}${it('الإعدادات العامة', 'settingsDlg')}${it('الألوان ووضع الطباعة', 'paletteDlg')}${it('تبديل السمة (داكن / فاتح)', 'theme')}<hr>${it('الأوامر المختصرة', 'helpDlg')}`;
+  m.innerHTML = `<div class="lb">ملف</div>${it('مشروع جديد', 'newProject')}${it('فتح مشروع / DXF', 'openDialog')}${it('حفظ نسخة (.lmap)', 'saveProject')}<hr><div class="lb">تصدير</div>${it('PDF — أوراق الطباعة', 'expPdf')}${it('DXF — لـ AutoCAD', 'expDxf')}${it('صورة PNG', 'expPng')}${it('جدول القطع CSV', 'expCsv')}${it('جدول الإحداثيات (إدراج)', 'coordTbl')}<hr><div class="lb">المشروع</div>${it('بيانات المشروع ولوحة العنوان', 'infoDlg')}${it('إعداد الورقة والمقياس', 'pageSet')}${it('الإعدادات العامة', 'settingsDlg')}${it('الألوان ووضع الطباعة', 'paletteDlg')}${it('فتح كل الطبقات المقفلة', 'unlockall')}${it('تبديل السمة (داكن / فاتح)', 'theme')}<hr>${it('الأوامر المختصرة', 'helpDlg')}`;
   m.hidden = false; m.onclick = e => { const b = e.target.closest('button'); if (!b) return; m.hidden = true; const f = b.dataset.f; if (f === 'theme') run('theme'); else window[f] && window[f](); };
 }
 document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('[data-m]')) m.hidden = true; }, true);
@@ -94,8 +94,8 @@ function pageSet() {
     o => { snapU(); PG = { s: o.s, o: o.o == 'أفقي' ? 'l' : 'p', sc: Math.max(1, num(o.sc, 1000)), ox: num(o.ox, 0), oy: num(o.oy, 0) }; if (o.al) { const b = content(); if (b) { PG.ox = rd(b.x0 - 12 * PG.sc / 1000); PG.oy = rd(b.y0 - 12 * PG.sc / 1000); } } chg(); });
 }
 function settingsDlg() {
-  ask('الإعدادات العامة', [['gridStep', 'مسافة الشبكة (م)', ST.gridStep, 'number'], ['snapStep', 'خطوة التثبيت (م)', ST.snapStep, 'number'], ['prec', 'عدد الخانات العشرية', ST.prec, 'number'], ['dimH', 'ارتفاع نص الأبعاد (مم على الورق)', ST.dimH, 'number'], ['tol', 'نصف قطر الالتقاط (بكسل)', ST.tol, 'number'], ['sn', 'إظهار أسماء الشوارع', ST.streetNames !== false, 'check']],
-    v => { ST.gridStep = Math.max(.01, num(v.gridStep, 10)); ST.snapStep = Math.max(0, num(v.snapStep, .5)); ST.prec = Math.min(4, Math.max(0, Math.round(num(v.prec, 2)))); ST.dimH = Math.max(.5, num(v.dimH, 2.5)); ST.tol = Math.min(40, Math.max(6, num(v.tol, 14))); ST.streetNames = !!v.sn; chg(); });
+  ask('الإعدادات العامة', [['gridStep', 'مسافة الشبكة (م)', ST.gridStep, 'number'], ['snapStep', 'خطوة التثبيت (م)', ST.snapStep, 'number'], ['prec', 'عدد الخانات العشرية', ST.prec, 'number'], ['dimH', 'ارتفاع نص الأبعاد (مم على الورق)', ST.dimH, 'number'], ['tol', 'نصف قطر الالتقاط (بكسل)', ST.tol, 'number'], ['sn', 'إظهار أسماء الشوارع', ST.streetNames !== false, 'check'], ['sk', 'التصاق الرصيف بالشارع عند التحريك', ST.stickRoad !== false, 'check']],
+    v => { ST.gridStep = Math.max(.01, num(v.gridStep, 10)); ST.snapStep = Math.max(0, num(v.snapStep, .5)); ST.prec = Math.min(4, Math.max(0, Math.round(num(v.prec, 2)))); ST.dimH = Math.max(.5, num(v.dimH, 2.5)); ST.tol = Math.min(40, Math.max(6, num(v.tol, 14))); ST.streetNames = !!v.sn; ST.stickRoad = !!v.sk; chg(); });
 }
 function helpDlg() {
   const rows = [['L', 'خط'], ['PL', 'متعدد خطوط'], ['REC', 'مستطيل (عرض,طول)'], ['C', 'دائرة'], ['T', 'نص'], ['DIM', 'بُعد'], ['DI', 'قياس مسافة'], ['AA', 'قياس مساحة'], ['M', 'نقل'], ['CO', 'نسخ'], ['RO', 'تدوير'], ['SC', 'تحجيم'], ['MI', 'مرآة'], ['O', 'إزاحة'], ['X', 'تفكيك'], ['J', 'دمج'], ['E', 'حذف'], ['U', 'تراجع'], ['Z', 'ملاءمة'], ['F3 F7 F8 F9 F10', 'التقاط / شبكة / تعامد / تثبيت / قطبي'], ['10', 'طول مباشر باتجاه المؤشر'], ['10<45', 'طول وزاوية'], ['@5,3', 'إحداثي نسبي'], ['100,50', 'إحداثي مطلق (Y للأعلى)'], ['↵ / Esc', 'إنهاء / إلغاء']];
@@ -209,7 +209,7 @@ function lockSel() {
 CMD.lock = lockSel;
 function renderSelBar() {
   const e = $('#selbar'), L = selO(); if (!e) return;
-  if (typeof renderImgBar === 'function') renderImgBar();
+  if (typeof renderImgBar === 'function') { renderImgBar(); renderPad(); lockBadge(); }
   if (!L.length || TL || (typeof IMGEDIT !== 'undefined' && IMGEDIT)) { e.hidden = true; return; }
   const only = k => L.every(o => k.includes(o.k)), A = [['props', 'خصائص'], ['copy', 'نسخ'], ['move', 'نقل'], ['rot90', 'تدوير 90°'], ['rotate', 'تدوير حر']];
   if (!only(['dim'])) A.push(['scale', 'تحجيم']); if (!only(['text', 'dim'])) A.push(['mirror', 'مرآة']); if (L.length === 1 && (L[0].k === 'plot' || (L[0].k === 'pl' && L[0].closed))) A.push(['corner', 'زاوية']); A.push(['lock', 'قفل الطبقة'], ['del', 'حذف']);
@@ -241,7 +241,7 @@ function paletteDlg() {
 CMD.palette = paletteDlg;
 function coordTbl() { run('coordtable'); }
 function advMenu() {
-  const items = [['offset', 'إزاحة'], ['array', 'مصفوفة'], ['explode', 'تفكيك'], ['join', 'دمج'], ['autodim', 'أبعاد تلقائية'], ['coordtable', 'جدول إحداثيات'], ['areatable', 'جدول مساحات'], ['selall', 'تحديد الكل'], ['selinv', 'عكس التحديد'], ['selsim', 'تحديد المتشابه'], ['selnone', 'إلغاء التحديد'], ['lock', 'قفل طبقة المحدد']];
+  const items = [['offset', 'إزاحة'], ['array', 'مصفوفة'], ['explode', 'تفكيك'], ['join', 'دمج'], ['autodim', 'أبعاد تلقائية'], ['coordtable', 'جدول إحداثيات'], ['areatable', 'جدول مساحات'], ['selall', 'تحديد الكل'], ['selinv', 'عكس التحديد'], ['selsim', 'تحديد المتشابه'], ['selnone', 'إلغاء التحديد'], ['lock', 'قفل طبقة المحدد'], ['unlockall', 'فتح كل الأقفال']];
   const m = document.createElement('div'); m.className = 'md'; m.innerHTML = `<div class="bx"><h3>أدوات متقدمة</h3><div class="bd adv">${items.map(([c, l]) => `<button class="btn" data-c="${c}">${svg(c)}<span>${l}</span></button>`).join('')}</div><div class="r"><button class="btn c">إغلاق</button></div></div>`;
   document.body.append(m); m.onclick = e => { const b = e.target.closest('button'); if (e.target === m || (b && b.classList.contains('c'))) return m.remove(); if (b) { m.remove(); run(b.dataset.c); } };
 }

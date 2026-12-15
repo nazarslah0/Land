@@ -72,7 +72,7 @@ function dRoad(c, k, o, r, pass) {
     if (o.sel && o.sel.has(r.id)) { c.save(); c.strokeStyle = P.sel; c.globalAlpha = .4; c.lineWidth = r.w + 6 / k; c.lineCap = 'butt'; roadPath(c, r); c.stroke(); c.restore(); }
     if (r.name && r.sn !== false && ST.streetNames !== false) {
       const i = Math.floor(r.pts.length / 2), a = r.pts[Math.max(0, i - 1)], b = r.pts[i]; let g = Math.atan2(b[1] - a[1], b[0] - a[0]); if (g > PI / 2 || g < -PI / 2) g += PI;
-      txt(c, r.name, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.min(r.w * .4, dist(a, b) / Math.max(4, r.name.length * .55)), P.text, g);
+      txt(c, r.name, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.min(r.w * .22, dist(a, b) / Math.max(4, r.name.length * .55)), P.text, g);
     }
   }
 }

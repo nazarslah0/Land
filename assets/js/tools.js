@@ -188,7 +188,7 @@ cv.onpointerup = e => {
     }
     case 'pan': if (!d.moved && !d.add && !(TL && TL.pick)) { SEL.clear(); ui(); draw(); } break;
     case 'move':
-      if (d.items) { chg(); }
+      if (d.items) { stickMoved(d.ex); chg(); }
       else if (!d.moved) { if (d.add) { if (d.wasSel) SEL.delete(d.hid); } else { SEL = new Set([d.hid]); } ui(); draw(); }
       break;
     case 'img': if (d.go) chg(); break;
@@ -328,7 +328,7 @@ T_.move = copy => {
     click(p) {
       if (!b) { b = p; return; } const dx = p[0] - b[0], dy = p[1] - b[1]; snapU();
       if (copy) { selO().forEach(o => { const q = cloneObj(o); xf(q, Tmove(dx, dy)); OBJ.push(q); }); chg(); }
-      else { selO().filter(free).forEach(o => xf(o, Tmove(dx, dy))); chg(); endTool(); }
+      else { const LL = selO().filter(free); LL.forEach(o => xf(o, Tmove(dx, dy))); stickMoved(new Set(LL.map(o => o.id))); chg(); endTool(); }
     },
     type(s) { const p = ptType(s, b); if (!p) return false; this.click(p); return true; }, enter() { endTool(); },
     draw(c, k, th, p) { if (b) { ghostDraw(c, k, th, Tmove(p[0] - b[0], p[1] - b[1])); dash(c, k, th, 1); path(c, [b, p], false); c.stroke(); c.setLineDash([]); } }
