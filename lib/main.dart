@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -59,17 +60,24 @@ class _MapPageState extends State<MapPage> {
     final ctl = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(_bg)
-      // حفظ الملفات (PDF / DXF / PNG / CSV / مشروع) ومشاركتها
+      // حفظ الملفات (PDF / DXF / PNG / CSV / مشروع) على الهاتف عبر نافذة «حفظ باسم» (وليس مشاركة)
       ..addJavaScriptChannel('FlutterSave', onMessageReceived: (m) async {
+        final j = jsonDecode(m.message);
+        final name = (j['name'] as String).replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+        final bytes = Uint8List.fromList(base64Decode(j['b64'] as String));
         try {
-          final j = jsonDecode(m.message);
-          final dir = await getTemporaryDirectory();
-          final name = (j['name'] as String).replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-          final f = File('${dir.path}/$name');
-          await f.writeAsBytes(base64Decode(j['b64'] as String));
-          await Share.shareXFiles([XFile(f.path)]);
+          final saved = await FilePicker.platform.saveFile(dialogTitle: 'حفظ الملف', fileName: name, bytes: bytes);
+          if (saved != null) _msg('تم حفظ الملف: $name');
         } catch (e) {
-          _msg('تعذر الحفظ: $e');
+          // احتياط: إن تعذّرت نافذة الحفظ نستخدم المشاركة حتى لا يضيع الملف
+          try {
+            final dir = await getTemporaryDirectory();
+            final f = File('${dir.path}/$name');
+            await f.writeAsBytes(bytes);
+            await Share.shareXFiles([XFile(f.path)]);
+          } catch (e2) {
+            _msg('تعذر الحفظ: $e2');
+          }
         }
       })
       // فتح مشروع (.lmap) أو ملف DXF من الجهاز
