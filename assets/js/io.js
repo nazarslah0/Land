@@ -219,7 +219,7 @@ function expCsv() {
   const L = OBJ.filter(o => o.k === 'plot' && !o.e && live(o)); if (!L.length) return toast('لا توجد قطع');
   L.sort((a, b) => (parseFloat(a.no) || 0) - (parseFloat(b.no) || 0));
   const rows = [['رقم القطعة', 'المساحة م2', 'المساحة دونم', 'المساحة اولك', 'المحيط م', 'الاحداثيات (X;Y)']]; let tot = 0;
-  L.forEach(p => { const a = plotArea(p), cs = corners(p); tot += a; rows.push([p.no, a.toFixed(2), (a / 2500).toFixed(4), (a / 625).toFixed(3), perim(cs).toFixed(2), cs.map(q => q[0].toFixed(2) + ';' + (-q[1]).toFixed(2)).join(' | ')]); });
+  L.forEach(p => { const a = labArea(p), cs = corners(p); tot += a; rows.push([p.no, a.toFixed(2), (a / 2500).toFixed(4), (a / 625).toFixed(3), perim(cs).toFixed(2), cs.map(q => q[0].toFixed(2) + ';' + (-q[1]).toFixed(2)).join(' | ')]); });
   rows.push(['المجموع', tot.toFixed(2), (tot / 2500).toFixed(4), (tot / 625).toFixed(3), '', '']);
   out(safeName(MT.name) + ' - جدول القطع.csv', '﻿' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n'), 'text/csv');
 }

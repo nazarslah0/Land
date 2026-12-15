@@ -162,14 +162,19 @@ function propsPanel(s) {
   const d = sec(s, KN[k]);
   if (k === 'plot') {
     if (!o.e) { if (one) fld(d, 'رقم القطعة', 'text', o.no, ap((q, v) => q.no = v)); fld(d, 'حجم النص والدائرة', 'number', o.fs || 1, ap((q, v) => q.fs = Math.max(.2, num(v, 1)))); fld(d, 'لون الدائرة', 'color', o.circle, ap((q, v) => q.circle = v)); }
-    if (one && !o.q) { fld(d, 'العرض (م)', 'number', o.w, ap((q, v) => { const c = ctr(q); q.w = Math.max(.01, num(v, q.w)); q.x = c[0] - q.w / 2; })); fld(d, 'الطول (م)', 'number', o.h, ap((q, v) => { const c = ctr(q); q.h = Math.max(.01, num(v, q.h)); q.y = c[1] - q.h / 2; })); fld(d, 'الزاوية (°)', 'number', fmt(mod360(-o.rot)), ap((q, v) => q.rot = mod360(-num(v, 0)))); }
+    if (one && !o.e) {
+      const num2 = t => { const v = parseFloat(String(t == null ? '' : t).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : ''; }, ss = o.s || {};
+      const lab = (key, suf) => (q, v) => { const n = num(v, NaN); q.s = q.s || {}; if (isFinite(n)) q.s[key] = fmt(n) + suf; else delete q.s[key]; };
+      if (!o.q) { fld(d, 'رقم العرض (للعرض على المخطط فقط)', 'number', num2(ss.w) === '' ? fmt(o.w) : num2(ss.w), ap(lab('w', 'm'))); fld(d, 'رقم الطول (للعرض على المخطط فقط)', 'number', num2(ss.h) === '' ? fmt(o.h) : num2(ss.h), ap(lab('h', 'm'))); }
+      fld(d, 'رقم المساحة (للعرض على المخطط فقط)', 'number', num2(ss.a) === '' ? fmt(plotArea(o)) : num2(ss.a), ap(lab('a', 'm²')));
+      const ro = (l, v) => { const r = document.createElement('div'); r.className = 'fr'; r.innerHTML = `<label>${l}</label><span class="mono">${v}</span>`; d.append(r); };
+      if (!o.q) { ro('العرض الفعلي', fmt(o.w) + ' م'); ro('الطول الفعلي', fmt(o.h) + ' م'); }
+      ro('المساحة الفعلية (من الشكل)', fmt(plotArea(o)) + ' م²');
+      const rs = document.createElement('div'); rs.className = 'fr'; rs.innerHTML = '<label></label><button class="btn">إرجاع الأرقام للقيم الفعلية</button>'; rs.lastChild.onclick = () => { snapU(); delete o.s; chg(); }; d.append(rs);
+      if (!o.q) fld(d, 'الزاوية (°)', 'number', fmt(mod360(-o.rot)), ap((q, v) => q.rot = mod360(-num(v, 0))));
+    }
     fld(d, 'تعبئة', 'color', o.fill && o.fill[0] == '#' ? o.fill : '#ffffff', ap((q, v) => q.fill = v)); const nf = document.createElement('div'); nf.className = 'fr'; nf.innerHTML = '<label></label><button class="btn">بدون تعبئة</button>'; nf.lastChild.onclick = () => { snapU(); L.forEach(q => q.fill = ''); chg(); }; d.append(nf);
     fld(d, 'سمك الحدود (1-12)', 'number', o.bw || 2, ap((q, v) => q.bw = Math.min(12, Math.max(.5, num(v, 2)))));
-    if (one && !o.e) {
-      const cs = corners(o); const ro = (l, v) => { const r = document.createElement('div'); r.className = 'fr'; r.innerHTML = `<label>${l}</label><span class="mono">${v}</span>`; d.append(r); };
-      ro('المساحة (محسوبة)', AREA_U(plotArea(o)).replace(/<[^>]*>/g, ' ')); ro('المحيط', fmt(perim(cs)) + ' م'); ro('عدد الأضلاع', cs.length);
-      const rt = document.createElement('div'); rt.className = 'fr'; rt.innerHTML = '<label></label><button class="btn">إرجاع النصوص لأماكنها</button>'; rt.lastChild.onclick = () => { snapU(); o.t = {}; chg(); }; d.append(rt);
-    }
   } else if (k === 'road') { fld(d, 'الاسم', 'text', o.name, ap((q, v) => q.name = v)); fld(d, 'العرض (م)', 'number', o.w, ap((q, v) => q.w = Math.max(.1, num(v, q.w)))); fld(d, 'نقاط وسط الشارع', 'check', o.d !== false, ap((q, v) => q.d = v)); fld(d, 'إظهار اسم الشارع', 'check', o.sn !== false, ap((q, v) => q.sn = v)); }
   else if (k === 'text') { fld(d, 'النص', 'text', o.s, ap((q, v) => q.s = v || q.s)); fld(d, 'الارتفاع (م)', 'number', o.fs, ap((q, v) => q.fs = Math.max(.05, num(v, q.fs)))); fld(d, 'الزاوية (°)', 'number', fmt(mod360(-o.rot)), ap((q, v) => q.rot = mod360(-num(v, 0)))); fld(d, 'عريض', 'check', !!o.b, ap((q, v) => q.b = v ? 1 : 0)); }
   else if (k === 'img') { fld(d, 'الشفافية (%)', 'number', Math.round((o.op == null ? .6 : o.op) * 100), ap((q, v) => q.op = Math.min(1, Math.max(.05, num(v, 60) / 100)))); fld(d, 'العرض (م)', 'number', o.w, ap((q, v) => { const f = Math.max(.01, num(v, q.w)) / q.w; q.w = rd(q.w * f); q.h = rd(q.h * f); })); fld(d, 'مقفلة', 'check', !!o.lk, ap((q, v) => { q.lk = v; if (v) SEL.delete(q.id); })); fld(d, 'ظاهرة', 'check', !o.hid, ap((q, v) => { q.hid = !v; if (!v) SEL.delete(q.id); })); }

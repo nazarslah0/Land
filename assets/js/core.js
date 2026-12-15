@@ -161,6 +161,20 @@ function bboxOf(o) {
 }
 const live = o => { const l = LY(o.ly); return l.v && !o.hid; };
 var IMGEDIT = 0;
+/* أرقام القطعة المعروضة (العرض/الطول/المساحة/الأضلاع) تُثبَّت عند تعديل الشكل بالسحب، ولا تتغير إلا بتعديلها من الخصائص */
+function freezeLabels(o) {
+  if (o.k !== 'plot' || o.e) return; const s = o.s = o.s || {}; if (!s.a) s.a = fmt(plotArea(o)) + 'm²';
+  if (!o.q) { if (!s.w) s.w = fmt(o.w) + 'm'; if (!s.h) s.h = fmt(o.h) + 'm'; }
+  else { const cs = corners(o); cs.forEach((a, i) => { const k = 'e' + i; if (!s[k]) s[k] = fmt(dist(a, cs[(i + 1) % cs.length])) + 'm'; }); }
+}
+/* المساحة المعتمدة في الجداول = الرقم المعروض على المخطط */
+function labArea(p) { const v = p.s && p.s.a ? parseFloat(String(p.s.a).replace(/[^0-9.\-]/g, '')) : NaN; return isFinite(v) ? v : plotArea(p); }
+function clearLabels(o) { if (o.k === 'plot') delete o.s; }
+function shiftEdgeLabels(o, i, d) { /* d=+1: أُضيف رأس بعد i ، d=-1: حُذف الرأس i */
+  if (!o.s) return; const n = Object.keys(o.s).filter(k => /^e\d+$/.test(k)).map(k => +k.slice(1)).sort((a, b) => d > 0 ? b - a : a - b), old = Object.assign({}, o.s);
+  n.forEach(j => delete o.s['e' + j]);
+  n.forEach(j => { if (d > 0) { if (j === i) return; o.s['e' + (j > i ? j + 1 : j)] = old['e' + j]; } else { if (j === i || j === ((i - 1) % 1000)) return; o.s['e' + (j > i ? j - 1 : j)] = old['e' + j]; } });
+}
 const free = o => { const l = LY(o.ly); if (o.k === 'img') return IMGEDIT === o.id && l.v; return l.v && !l.l && !o.lk && !o.hid; };
 function imgCorners(o) { return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const [r, q] = rot(a * o.w / 2, b * o.h / 2, o.rot || 0); return [o.x + r, o.y + q]; }); }
 function hitObj(o, m, tol) {
@@ -240,7 +254,6 @@ function load(s) {
     if (j.I) Object.assign(IMGS, j.I);
   } else migrate(j);
   if (j.PG) PG = Object.assign({ ox: 0, oy: 0 }, j.PG);
-  OBJ.forEach(o => { if (o.k === 'plot' && o.s) { ['a', 'w', 'h'].forEach(k => delete o.s[k]); Object.keys(o.s).forEach(k => /^e\d+$/.test(k) && delete o.s[k]); } });
   MT = Object.assign(MT0(), j.M || {});
   if (!LAY.find(l => l.n === 'REF')) LAY.push({ n: 'REF', ar: 'صورة مرجعية', c: '#8a929e', v: 1, l: 0 });
   if (!LAY.find(l => l.n === ST.cur)) ST.cur = '0';

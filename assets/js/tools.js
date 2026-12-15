@@ -167,8 +167,8 @@ cv.onpointermove = e => {
     case 'img': imgDrag(drag, m); break;
     case 'grip': {
       if (!drag.go) {
-        snapU(); const o = drag.gh.o; drag.idx = OBJ.indexOf(o); drag.orig = cl(o);
-        if (drag.gh.g.t === 'm') { insertVertex(drag.orig, drag.gh.g.i); drag.gh = { o, g: { t: 'v', i: drag.gh.g.i + 1 } }; }
+        snapU(); const o = drag.gh.o; freezeLabels(o); drag.idx = OBJ.indexOf(o); drag.orig = cl(o);
+        if (drag.gh.g.t === 'm') { insertVertex(drag.orig, drag.gh.g.i); if (drag.orig.k === 'plot') shiftEdgeLabels(drag.orig, drag.gh.g.i, 1); drag.gh = { o, g: { t: 'v', i: drag.gh.g.i + 1 } }; }
         drag.go = 1;
       }
       const q = cl(drag.orig), r = resolve(m, null, new Set([q.id])); gripApply(q, drag.gh.g, r.p); OBJ[drag.idx] = q; CUR.p = r.p; CUR.sn = r.sn; CUR.hud = ''; xy(r.p); draw(); break;
@@ -198,7 +198,7 @@ cv.onpointerup = e => {
         const g = d.gh.g, o = d.gh.o, key = o.id + ':' + g.t + g.i, now = Date.now();
         if (g.t === 'v' && now - lastTap.t < 450 && lastTap.key === key) {
           const n = o.k === 'plot' ? corners(o).length : o.pts.length;
-          if (n > (o.k === 'pl' && !o.closed || o.k === 'road' ? 2 : 3)) { snapU(); if (o.k === 'plot') { const cs = corners(o); cs.splice(g.i, 1); setW(o, cs); } else o.pts.splice(g.i, 1); chg(); }
+          if (n > (o.k === 'pl' && !o.closed || o.k === 'road' ? 2 : 3)) { snapU(); if (o.k === 'plot') { const cs = corners(o); freezeLabels(o); cs.splice(g.i, 1); setW(o, cs); shiftEdgeLabels(o, g.i, -1); } else o.pts.splice(g.i, 1); chg(); }
           lastTap = { t: 0, key: '' };
         } else lastTap = { t: now, key };
       }
@@ -352,7 +352,7 @@ T_.scale = () => {
       if (!b) { b = p; const L0s = selO().filter(free), A0 = L0s.reduce((t, o) => t + (o.k === 'plot' ? plotArea(o) : 0), 0);
         ask('تحجيم الرسم (تغيير هندسي فعلي — ليس تقريب العرض)' + (A0 ? ' — المساحة الحالية ' + fmt(A0) + ' م²' : ''), [['f', 'المعامل (0.5 = نصف الأبعاد، 2 = ضعف الأبعاد)', '0.9', 'number'], ['d', 'تحجيم أبعاد القطع والشوارع أيضاً', true, 'check']], v => {
           const f = num(v.f, 1); if (!(f > 0) || f == 1) { endTool(); return; } snapU(); const L = selO().filter(free);
-          L.forEach(o => { if (v.d) xf(o, Tscale(b, f)); else { const T = Tscale(b, f); T.s = 1; xf(o, T); } });
+          L.forEach(o => { if (v.d) { clearLabels(o); xf(o, Tscale(b, f)); } else { const T = Tscale(b, f); T.s = 1; xf(o, T); } });
           if (v.d) BLK.forEach(bl => { if (bl.ids.every(i => SEL.has(i))) bl.w = rd(bl.w * f); });
           const A1 = L.reduce((t, o) => t + (o.k === 'plot' ? plotArea(o) : 0), 0); chg(); endTool();
           toast(A0 ? 'المساحة: ' + fmt(A0) + ' ← ' + fmt(A1) + ' م² (المعامل ×' + fmt(f) + ')' : 'تم التحجيم ×' + fmt(f));
@@ -433,7 +433,7 @@ function areaRows() {
   if (!L.length) { toast('لا توجد قطع'); return null; }
   L.sort((a, b) => (parseFloat(a.no) || 0) - (parseFloat(b.no) || 0) || String(a.no).localeCompare(b.no));
   const rows = [['رقم القطعة', 'المساحة م²', 'أولك', 'دونم']]; let tot = 0;
-  L.forEach(p => { const a = plotArea(p); tot += a; rows.push([p.no, a.toFixed(2), (a / 625).toFixed(3), (a / 2500).toFixed(4)]); });
+  L.forEach(p => { const a = labArea(p); tot += a; rows.push([p.no, a.toFixed(2), (a / 625).toFixed(3), (a / 2500).toFixed(4)]); });
   rows.push(['المجموع', tot.toFixed(2), (tot / 625).toFixed(3), (tot / 2500).toFixed(4)]);
   return rows;
 }
