@@ -59,7 +59,7 @@ function labels(p) {
   });
   return L;
 }
-function roadPath(c, r) { c.beginPath(); r.pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); }
+function roadPath(c, r) { c.beginPath(); r.pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (r.closed) c.closePath(); }
 /* مرحلة 0: حدود كل الشوارع، 1: تعبئة الشوارع (يُنتج تقاطعات نظيفة)، 2: تفاصيل */
 function dRoad(c, k, o, r, pass) {
   const th = o.th, P = pal(th), user = r.c && r.c.toLowerCase() !== OLD_ROAD, lwv = o.lw(.18);
@@ -245,6 +245,7 @@ function paint() {
   cx.strokeStyle = 'rgba(47,179,109,.55)'; cx.beginPath(); cx.moveTo(0, y0); cx.lineTo(0, y1); cx.stroke();
   const o = scrOpts(k, { sel: SEL }); scene(cx, k, o);
   if (ST.sheets) drawSheets(cx, k, x0, y0, x1, y1, th, 'line');
+  if (typeof drawImgEdit === 'function') drawImgEdit(cx, k, th);
   overlay(cx, k, th, cw, ch, d);
 }
 function overlay(c, k, th, cw, ch, d) {

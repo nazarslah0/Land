@@ -24,6 +24,7 @@ function snapAt(raw, base, ex) {
       if (base) { const pr = nearSeg(base, s[0], s[1]); const dx = s[1][0] - s[0][0], dy = s[1][1] - s[0][1], l2 = dx * dx + dy * dy; if (l2) { const t = ((base[0] - s[0][0]) * dx + (base[1] - s[0][1]) * dy) / l2; if (t > 0 && t < 1) consider([s[0][0] + t * dx, s[0][1] + t * dy], 'per', 2); } }
     });
   }
+  for (const b of BLK) { const h = blkHull(b); if (h.length < 3) continue; const oh = offHull(h, b.w); oh.forEach((v, i) => { const w2 = oh[(i + 1) % oh.length]; consider(v, 'end', 0); consider(mid(v, w2), 'mid', 1); const n = nearSeg(raw, v, w2); if (n.d <= tol) consider(n.q, 'nea', .5); if (segs.length < 80) segs.push([v, w2]); }); }
   if (segs.length < 80) for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) { const p = segSeg(segs[i][0], segs[i][1], segs[j][0], segs[j][1]); if (p) consider(p, 'int', 0); }
   return best;
 }
@@ -128,6 +129,7 @@ cv.onpointerdown = e => {
   drag = { sx: e.clientX, sy: e.clientY, v0: [V.x, V.y], m0: m, moved: false, mouse, type: null, shift: e.shiftKey };
   if (e.button === 1 || e.button === 2 || panHold) { drag.type = 'pan'; return; }
   if (TL && !TL.pick) { drag.type = 'tool'; if (mouse) curSet(m); return; }
+  if (IMGEDIT) { const g = imgGrab(m); if (g) { drag.type = 'img'; drag.img = g; } else drag.type = 'pan'; return; }
   const gh = gripHit(m);
   if (gh) { drag.type = 'grip'; drag.gh = gh; return; }
   const h = hitAt(m), add = multi || e.shiftKey || (TL && TL.pick);
@@ -162,6 +164,7 @@ cv.onpointermove = e => {
       if (ST.osnap) [ddx, ddy] = magnetDelta(drag.verts, ddx, ddy, drag.ex);
       drag.items.forEach(([i, o]) => { const q = cl(o); xf(q, Tmove(ddx, ddy)); OBJ[i] = q; }); draw(); break;
     }
+    case 'img': imgDrag(drag, m); break;
     case 'grip': {
       if (!drag.go) {
         snapU(); const o = drag.gh.o; drag.idx = OBJ.indexOf(o); drag.orig = cl(o);
@@ -188,6 +191,7 @@ cv.onpointerup = e => {
       if (d.items) { chg(); }
       else if (!d.moved) { if (d.add) { if (d.wasSel) SEL.delete(d.hid); } else { SEL = new Set([d.hid]); } ui(); draw(); }
       break;
+    case 'img': if (d.go) chg(); break;
     case 'grip':
       if (d.go) { chg(); }
       else {
@@ -546,6 +550,7 @@ function cmdEnter(s) {
   const c = ALIAS[normIn(s).toLowerCase()] || ALIAS[s.toLowerCase()]; if (c) run(c); else toast('أمر غير معروف: ' + s);
 }
 function onBack() {
+  if (typeof IMGEDIT !== 'undefined' && IMGEDIT && !document.querySelector('.md')) { imgDone(); return true; }
   if (document.querySelector('.md')) { document.querySelector('.md').remove(); return true; }
   if (!$('#res').hidden) { $('#res').hidden = true; return true; }
   if ($('#side').classList.contains('open')) { panel(null); return true; }

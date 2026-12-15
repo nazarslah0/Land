@@ -17,13 +17,14 @@ const IC = {
   menu: 'M4 6h16M4 12h16M4 18h16', selall: 'M4 4h16v16H4zM8 12l3 3 5-6', selnone: 'M4 4h16v16H4z', selinv: 'M4 4h16v16H4zM4 4l16 16', selsim: 'M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7z',
   rot90: 'M20 12a8 8 0 1 1-3-6.2M20 4v5h-5M10 10h4v4h-4z', paper: 'M6 3h12v18H6z', refimg: 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15 8h.01', corner: 'M5 5v14h14M5 19L19 5', calib: 'M3 17l14-14 4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
   adv: 'M5 12h.01M12 12h.01M19 12h.01', palette: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2A4 4 0 0 0 21 11 9 9 0 0 0 12 3zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01', insertimg: 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15 8h.01',
+  blockroad: 'M3 8h18M3 16h18M7 8v8M17 8v8',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', win: 'M4 6h16v12H4z', multi: 'M5 5h9v9H5zM10 10h9v9h-9z', grid: 'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16M15 4v16', theme: 'M12 4a8 8 0 1 0 8 8 6 6 0 0 1-8-8z'
 };
 const svg = n => `<svg viewBox="0 0 24 24"><path d="${IC[n] || IC.select}"/></svg>`;
 const TABS = {
   draw: ['رسم', [['select', 'تحديد'], ['line', 'خط'], ['pline', 'متعدد خطوط'], ['rect', 'مستطيل'], ['circle', 'دائرة'], ['text', 'نص'], ['dim', 'بُعد'], ['insertimg', 'صورة مرجعية']]],
   modify: ['تعديل', [['move', 'نقل'], ['copy', 'نسخ'], ['rot90', 'تدوير 90°'], ['rotate', 'تدوير حر'], ['scale', 'تحجيم'], ['mirror', 'مرآة'], ['corner', 'معالجة زاوية'], ['del', 'حذف'], ['adv', 'متقدم']]],
-  land: ['الأراضي', [['plot', 'قطع'], ['plotpoly', 'قطعة بنقاط'], ['divide', 'تقسيم'], ['renumber', 'ترقيم'], ['road', 'شارع'], ['sidewalk', 'رصيف'], ['unwalk', 'إلغاء رصيف'], ['areatable', 'جدول مساحات'], ['adv', 'متقدم']]],
+  land: ['الأراضي', [['plot', 'قطع'], ['plotpoly', 'قطعة بنقاط'], ['divide', 'تقسيم'], ['renumber', 'ترقيم'], ['road', 'شارع'], ['blockroad', 'شارع للبلوك'], ['sidewalk', 'رصيف'], ['unwalk', 'إلغاء رصيف'], ['areatable', 'جدول مساحات'], ['adv', 'متقدم']]],
   measure: ['قياس', [['dist', 'مسافة'], ['area', 'مساحة'], ['angle', 'زاوية'], ['clearmeas', 'مسح القياس']]],
   view: ['عرض', [['fit', 'ملاءمة'], ['fitsel', 'للمحدد'], ['zin', 'تقريب العرض'], ['zout', 'إبعاد العرض'], ['pan', 'تحريك'], ['win', 'تحديد بنافذة'], ['multi', 'تحديد متعدد'], ['paper', 'حد الورقة'], ['refimg', 'الصورة المرجعية'], ['calib', 'معايرة'], ['palette', 'الألوان'], ['theme', 'السمة']]]
 };
@@ -203,7 +204,8 @@ function lockSel() {
 CMD.lock = lockSel;
 function renderSelBar() {
   const e = $('#selbar'), L = selO(); if (!e) return;
-  if (!L.length || TL) { e.hidden = true; return; }
+  if (typeof renderImgBar === 'function') renderImgBar();
+  if (!L.length || TL || (typeof IMGEDIT !== 'undefined' && IMGEDIT)) { e.hidden = true; return; }
   const only = k => L.every(o => k.includes(o.k)), A = [['props', 'خصائص'], ['copy', 'نسخ'], ['move', 'نقل'], ['rot90', 'تدوير 90°'], ['rotate', 'تدوير حر']];
   if (!only(['dim'])) A.push(['scale', 'تحجيم']); if (!only(['text', 'dim'])) A.push(['mirror', 'مرآة']); if (L.length === 1 && (L[0].k === 'plot' || (L[0].k === 'pl' && L[0].closed))) A.push(['corner', 'زاوية']); A.push(['lock', 'قفل الطبقة'], ['del', 'حذف']);
   e.innerHTML = `<span class="cnt">${L.length}</span>` + A.map(([c, l]) => `<button data-c="${c}" title="${l}">${svg(c)}<span>${l}</span></button>`).join('');

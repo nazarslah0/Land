@@ -144,7 +144,7 @@ function segsOf(o) {
   const mk = (p, cl_) => { const s = p.slice(1).map((b, i) => [p[i], b]); if (cl_ && p.length > 2) s.push([p[p.length - 1], p[0]]); return s; };
   switch (o.k) {
     case 'plot': return mk(corners(o), true);
-    case 'road': return mk(o.pts, false);
+    case 'road': return mk(o.pts, !!o.closed);
     case 'pl': return mk(o.pts, o.closed);
     case 'dim': return [[o.a, o.b]];
     case 'img': return mk(imgCorners(o), true);
@@ -160,7 +160,8 @@ function bboxOf(o) {
   return { x0: Math.min(...xs) - e, y0: Math.min(...ys) - e, x1: Math.max(...xs) + e, y1: Math.max(...ys) + e };
 }
 const live = o => { const l = LY(o.ly); return l.v && !o.hid; };
-const free = o => { const l = LY(o.ly); return l.v && !l.l && !o.lk && !o.hid; };
+var IMGEDIT = 0;
+const free = o => { const l = LY(o.ly); if (o.k === 'img') return IMGEDIT === o.id && l.v; return l.v && !l.l && !o.lk && !o.hid; };
 function imgCorners(o) { return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const [r, q] = rot(a * o.w / 2, b * o.h / 2, o.rot || 0); return [o.x + r, o.y + q]; }); }
 function hitObj(o, m, tol) {
   switch (o.k) {
